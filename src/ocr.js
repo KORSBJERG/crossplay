@@ -25,6 +25,12 @@ export function detectBoard(image,profile=getProfile()){const {width:w,height:h}
  const size=Math.round(w*.96);return {x:Math.round((w-size)/2),y:group?group.start:Math.round(h*.3),size};
 }
 function hasTile(image,x,y,w,h,profile){const d=image.getContext('2d').getImageData(Math.max(0,Math.round(x)),Math.max(0,Math.round(y)),Math.max(1,Math.round(w)),Math.max(1,Math.round(h))).data;let n=0;for(let i=0;i<d.length;i+=4)if(tileColor(d[i],d[i+1],d[i+2],profile))n++;return n/(d.length/4)>.32;}
+export function isRackBandRow(pixelCount,width){return pixelCount>Math.max(2,width/80);}
+export function isRackBandHeight(height,width){return height>width*.04&&height<width*.2;}
+export function compactRack(slots){return slots.filter(slot=>slot!==null).map(slot=>slot||'?').join('');}
+export function rackJobsForBand(image,band,width,profile){
+ return Array.from({length:7},(_,rack)=>({rack,x:rack*width/7,y:band.y,size:width/7})).filter(job=>hasTile(image,job.x+job.size*.2,job.y+job.size*.1,job.size*.6,job.size*.8,profile));
+}
 function letterCrop(image,x,y,size,profile){
  // Keep the whole tile interior; a fixed lower crop cut letters on smaller screenshots.
  const edge=Math.max(1,Math.round(size*.085)),length=Math.max(4,Math.round(size)-edge*2);
@@ -52,12 +58,12 @@ function fontTemplates(alphabet){
 export async function readScreenshot(image,rect,onProgress,profile=getProfile()){let worker;try{onProgress('Loading the on-device reader…',0);worker=await createWorker(profile.ocr,1,{workerPath:new URL('/ocr/worker.min.js',document.baseURI).href,corePath:new URL('/ocr',document.baseURI).href,langPath:new URL('/ocr',document.baseURI).href,workerBlobURL:Capacitor.isNativePlatform(),cacheMethod:'none'});await worker.setParameters({tessedit_pageseg_mode:PSM.SINGLE_CHAR,tessedit_char_whitelist:profile.alphabet+'0',classify_bln_numeric_mode:'0'});
  const board=Array(225).fill(''),uncertain=[],jobs=[],step=rect.size/15;
  for(let r=0;r<15;r++)for(let c=0;c<15;c++){const x=rect.x+c*step,y=rect.y+r*step;if(hasTile(image,x+step*.2,y+step*.1,step*.6,step*.8,profile))jobs.push({i:r*15+c,x,y,size:step});}
- // The rack is the wide blue row below the board. Find its largest contiguous band.
+ // Find the largest contiguous band of rack-tile colors below the board.
  const w=image.width,h=image.height,ctx=image.getContext('2d');const bands=[];
- for(let y=Math.min(h-1,Math.round(rect.y+rect.size+step));y<h;y+=3){const d=ctx.getImageData(0,y,w,1).data;let n=0;for(let x=0;x<w;x+=4)if(tileColor(d[x*4],d[x*4+1],d[x*4+2],profile))n++;if(n>w/4*.5){const last=bands.at(-1);if(last&&y-last.end<w*.025){last.end=y;last.h=y-last.y;}else bands.push({y,end:y,h:0});}}
- const band=bands.filter(b=>b.h>w*.06&&b.h<w*.2).sort((a,b)=>b.h-a.h)[0];
- const rackJobs=band?Array.from({length:7},(_,i)=>({rack:i,x:i*w/7,y:band.y,size:w/7})):[];
- const templates=fontTemplates(profile.alphabet);let rack=Array(7).fill(''),n=0;
+ for(let y=Math.min(h-1,Math.round(rect.y+rect.size+step));y<h;y+=3){const d=ctx.getImageData(0,y,w,1).data;let n=0;for(let x=0;x<w;x+=4)if(tileColor(d[x*4],d[x*4+1],d[x*4+2],profile))n++;if(isRackBandRow(n,w)){const last=bands.at(-1);if(last&&y-last.end<w*.025){last.end=y;last.h=y-last.y;}else bands.push({y,end:y,h:0});}}
+ const band=bands.filter(b=>isRackBandHeight(b.h,w)).sort((a,b)=>b.h-a.h)[0];
+ const rackJobs=band?rackJobsForBand(image,band,w,profile):[];
+ const templates=fontTemplates(profile.alphabet);let rackSlots=Array(7).fill(null),n=0;
  for(const job of [...jobs,...rackJobs]){
   const glyph=letterCrop(image,job.x,job.y,job.size,profile);let letter='',confidence=0;
   if(glyph?.isI){letter='I';confidence=85;}
@@ -81,10 +87,10 @@ export async function readScreenshot(image,rect,onProgress,profile=getProfile())
    else if(letter.length!==1&&match&&match.score>.8){letter=match.letter;confidence=55;}
   }
   if(letter.length!==1)letter='';
-  if(job.rack!==undefined)rack[job.rack]=letter||'?';
+  if(job.rack!==undefined)rackSlots[job.rack]=letter||'?';
   else{board[job.i]=letter||'?';if(!letter||confidence<65)uncertain.push(job.i);}
   n++;onProgress(`Reading tiles · ${n} of ${jobs.length+rackJobs.length}`,n/(jobs.length+rackJobs.length));
  }
 
- return {board,rack:rack.join(''),uncertain};
+ return {board,rack:compactRack(rackSlots),uncertain};
  }finally{if(worker)await worker.terminate();}}

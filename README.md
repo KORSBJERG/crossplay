@@ -1,4 +1,4 @@
-# Next Move — word game companion
+# TileMuse — word game companion
 
 A mobile-friendly personal helper for NYT Crossplay and Wordfeud: import a screenshot, check the board and rack, and explore scored moves. Tap the small book icon for English word meanings.
 
@@ -41,13 +41,13 @@ The build downloads integrity-pinned open word lists and copies OCR models from 
 
 1. Select the game and word language.
 2. Take a full-board screenshot with the rack visible. Crossplay's blue-tile theme and Wordfeud's classic light tiles with dark lettering are supported.
-3. Import it, check the green crop rectangle, adjust if needed, and tap **Read screenshot**.
+3. In the native iOS app, tap **Import a screenshot** to load the latest photo (Photos access is requested the first time). In Safari, choose a screenshot from the photo picker. Check the green crop rectangle, adjust if needed, and tap **Read screenshot**.
 4. Check every letter. Tap a square to correct it, erase it, change its bonus, or mark an existing zero-point blank. Orange outlines mark uncertain recognition. Board `?` marks must be corrected before solving.
 5. Check the rack. Use `?` only for a genuine rack blank, not an unreadable letter.
 6. Tap **Find my moves**. Green squares show the new tiles for the selected move. Italic letters use a blank.
 7. In English games, tap the small book icon beside a word for its meaning. Closing the popup leaves the selected move unchanged.
 
-Use Safari's **Share → Add to Home Screen** for quick access. The example Crossplay board is under **More tools & settings**.
+Use Safari's **Share → Add to Home Screen** for quick access. Safari requires you to choose a photo; automatic latest-photo access is available in the native iOS app. The example Crossplay board is under **More tools & settings**.
 
 ### Random Wordfeud boards
 
@@ -91,11 +91,11 @@ npm run ios:sync
 npm run ios:open
 ```
 
-This is preparation for a future native build, not a signed or submitted App Store app. Native WKWebView OCR and memory use require real-device testing. Apple approval is not guaranteed. The generic app name is **Next Move**, application ID `dk.peaknet.nextmove` (confirm availability before release), with no remote server URL.
+This is preparation for a future native build, not a signed or submitted App Store app. Native WKWebView OCR and memory use require real-device testing. Apple approval is not guaranteed. The app name is **TileMuse**, with application ID `dk.peaknet.nextmove` (confirm availability before release), and no remote server URL.
 
 ## Privacy
 
-Screenshots, game state, solver searches, and meanings are processed on-device. Boards/racks/settings are saved in localStorage, with one session per game/language. The original image remains in memory only. Custom word lists are used for the session. There are no accounts, analytics, advertising, API keys, or game credentials.
+Screenshots, game state, solver searches, and meanings are processed on-device. In the native iOS app, the latest photo is read only after Photos permission and converted in memory for recognition; it is not uploaded. Boards/racks/settings are saved in localStorage, with one session per game/language. The original image remains in memory only. Custom word lists are used for the session. There are no accounts, analytics, advertising, API keys, or game credentials.
 
 The web host receives ordinary asset requests; the privacy notice explains normal hosting logs. Native configuration bundles assets locally. Read `/privacy.html` and verify the final publisher/contact details before public release.
 
