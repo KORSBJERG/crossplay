@@ -10,14 +10,15 @@
     "build": "node scripts/prepare-ocr.mjs && node scripts/prepare-definitions.mjs && node scripts/prepare-languages.mjs && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test test/*.test.js",
-    "ios:setup": "npm run build && cap add ios",
-    "ios:sync": "npm run build && cap sync ios",
+    "ios:setup": "npm run build && cap add ios && node scripts/configure-ios.mjs",
+    "ios:sync": "npm run build && cap sync ios && node scripts/configure-ios.mjs",
     "ios:open": "cap open ios"
   },
   "keywords": [],
   "author": "",
   "type": "module",
   "dependencies": {
+    "@capacitor-community/media": "^9.1.0",
     "@capacitor/core": "^8.6.0",
     "@capacitor/ios": "^8.6.0",
     "@tesseract.js-data/dan": "^1.0.0",
